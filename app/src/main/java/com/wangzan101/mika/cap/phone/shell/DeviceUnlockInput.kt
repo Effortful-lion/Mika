@@ -24,7 +24,7 @@ import com.wangzan101.mika.device.MainScreen
  */
 internal class DeviceUnlockInput(private val context: Context, private val inject: (InputEvent) -> Boolean,
     private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean,
-    /** 只点亮主屏所在的显示组,见 [MainDisplayWake];系统没有这条路时返回 false。 */
+    /** 只点亮主屏所在的显示组,见 [DisplayWake];系统没有这条路时返回 false。 */
     private val wakeMain: () -> Boolean) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)

@@ -329,7 +329,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return when (val op = args.s("op") ?: return failResult("missing_op", "op is on, off, lock or brightness.")) {
             "on", "off", "lock" -> {
                 val before = mainScreen.on
-                // 亮屏先走助手的唤醒(按屏号只点亮主屏,见 MainDisplayWake),不行再发唤醒键
+                // 亮屏先走助手的唤醒(按屏号只点亮主屏,见 DisplayWake),不行再发唤醒键
                 val woke = op == "on" && withContext(Dispatchers.IO) { runCatching { shell.helper()?.wakeDevice() == true }.getOrDefault(false) }
                 if (!woke) shell.run("input keyevent ${if (op == "on") "KEYCODE_WAKEUP" else "KEYCODE_SLEEP"}") ?: return failResult("shell_unavailable", "This needs the built-in helper.")
                 waitFor { mainScreen.on == (op == "on") }
