@@ -5,6 +5,8 @@ import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.headerOrReject
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
+import com.wangzan101.mika.voice.model.RetiredVoiceModels
+import com.wangzan101.mika.voice.model.VoiceCapability
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -47,7 +49,8 @@ class Transcriber(
             TranscribeMethod.AudioTranscriptions -> {
                 val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                     .addFormDataPart("file", filename, wav.toRequestBody(mime.toMediaType()))
-                    .addFormDataPart("model", model)
+                    // 服务商已下线的模型换成替代(见 RetiredVoiceModels),兜住还没迁进语音目录的旧配置
+                    .addFormDataPart("model", RetiredVoiceModels.current(RetiredVoiceModels.hostOf(base), VoiceCapability.STT, model))
                     .apply { if (!language.isNullOrBlank()) addFormDataPart("language", language) }
                     .build()
                 builder("$base/audio/transcriptions", key, gemini).post(body).build()
