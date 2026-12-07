@@ -1,0 +1,50 @@
+name: Sync main from upstream
+
+# 只同步 main：把上游 wangzan101/Mika 的 main 合入本 fork 的 main。
+# 其他分支（包括 fix 分支）不参与同步。
+
+on:
+  schedule:
+    # UTC 20:00 = 北京时间 04:00，每天一次
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/wangzan101/Mika.git
+          git fetch --no-tags upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "main 已是最新，无需同步"
+            exit 0
+          fi
+
+          if git merge --ff-only upstream/main; then
+            echo "已快进到上游 main"
+          else
+            echo "无法快进，改用合并提交"
+            git merge --no-edit -m "chore: sync main from upstream" upstream/main
+          fi
+
+          git push origin main
