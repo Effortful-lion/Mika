@@ -45,6 +45,16 @@ jobs:
           else
             echo "无法快进，改用合并提交"
             git merge --no-edit -m "chore: sync main from upstream" upstream/main
+
+            # 默认 GITHUB_TOKEN 没有 workflows 权限，上游若改动了
+            # .github/workflows/ 会导致 push 被拒。这里把工作流定义
+            # 恢复成本 fork 自己的版本，不随上游覆盖；上游对 workflow
+            # 的后续调整需要手动跟进。
+            if git diff --name-only HEAD@{1} HEAD -- .github/workflows/ | grep -q .; then
+              echo "上游改动覆盖了 workflow 文件，恢复 fork 自身版本"
+              git checkout HEAD@{1} -- .github/workflows/
+              git commit --amend --no-edit
+            fi
           fi
 
           git push origin main
