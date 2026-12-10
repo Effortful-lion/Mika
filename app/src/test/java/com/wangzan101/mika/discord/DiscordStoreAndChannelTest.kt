@@ -232,6 +232,10 @@ class DiscordStoreAndChannelTest {
             channel.start(ChannelInputSink { received += it })
             channel.handleIncoming(dm("1000", "seen live"))
             channel.acknowledge("1000")
+            store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+            channel.handleIncoming(guild("1004", owner, "<@bot1> another task"))
+            channel.acknowledge("1004")
+            received.clear()
             // 接口按新到旧给;机器人自己的、别人的都不收
             server.enqueue(MockResponse().setBody("""[
                 {"id":"1003","channel_id":"dm1","author":{"id":"bot1","username":"mika","bot":true},"content":"reply"},
@@ -243,7 +247,7 @@ class DiscordStoreAndChannelTest {
             channel.catchUp()
 
             assertTrue(server.takeRequest().path!!.startsWith("/api/v10/channels/dm1/messages?after=1000"))
-            assertEquals(listOf("1000", "1001", "1002"), received.map { (it as ChannelInput.Text).messageId })
+            assertEquals(listOf("1001", "1002"), received.map { (it as ChannelInput.Text).messageId })
         } finally {
             server.shutdown()
         }
@@ -320,6 +324,38 @@ class DiscordStoreAndChannelTest {
             server.enqueue(MockResponse().setBody("""{"id":"m1","channel_id":"chan1"}"""))
             assertEquals(SendOutcome.Delivered, channel.send(peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "Hello")))
             assertEquals("/api/v10/channels/chan1/messages", server.takeRequest().path)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 频道里那一轮的图片结果和文字一样引用 @Mika 的那条;私聊里没有可引用的来源,不带。 */
+    @Test fun guildImageResultsQuoteTheMentionLikeTextDoes() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = DiscordStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+            val sent = object : DiscordImages {
+                override suspend fun saveIncoming(message: DiscordMessage, peer: ChannelPeer, maxBytes: Long): List<SavedDiscordImage> = emptyList()
+                override suspend fun verify(peer: ChannelPeer, image: Delivery.Image) = true
+                override suspend fun read(peer: ChannelPeer, image: Delivery.Image) = byteArrayOf(1, 2, 3)
+            }
+            val channel = DiscordChannel(
+                DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/')),
+                store, sent, { 1024L }, { "images failed" },
+            )
+            channel.start(ChannelInputSink { })
+            channel.handleIncoming(guild("g9", owner, "<@bot1> 画只猫"))
+            val inGuild = groupPeer(DiscordChannel.ID, "owner1", "chan1")
+            val image = Delivery.Image(RunDeliveryIds.result("run-1"), inGuild.threadId, "/workspace/out/cat.png", "cat.png", 3)
+            repeat(2) { server.enqueue(MockResponse().setBody("""{"id":"m2","channel_id":"chan1"}""")) }
+
+            assertEquals(SendOutcome.Delivered, channel.send(inGuild, image))
+            val quoted = server.takeRequest().body.readUtf8()
+            assertTrue(quoted, quoted.contains("\"message_reference\":{\"message_id\":\"g9\",\"fail_if_not_exists\":false}"))
+            assertEquals(SendOutcome.Delivered, channel.send(peer, image.copy(threadId = peer.threadId)))
+            assertFalse(server.takeRequest().body.readUtf8().contains("message_reference"))
         } finally {
             server.shutdown()
         }

@@ -72,6 +72,8 @@ import com.wangzan101.mika.voice.ui.VoiceSheetHost
 import com.wangzan101.mika.voice.ui.holdToTalk
 import com.wangzan101.mika.voice.ui.rememberVoiceHold
 import com.wangzan101.mika.voice.ui.voiceState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * 玻璃胶囊输入栏:左边「＋」,右边发送(没内容时灰);任务在跑时多一个停止,补充消息先排在输入栏上方。
@@ -120,7 +122,7 @@ internal fun Composer(
     /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** 输入框聚焦状态变化:空对话的建议栏跟它同步进退,不等收键盘的动画放完。 */
+    /** 输入框聚焦状态变化:空对话的星云和示例跟它同步进退,不等收键盘的动画放完。 */
     onFieldFocusChanged: (Boolean) -> Unit = {},
     /** 按住说话从这里开会话;null 时输入框只能打字。 */
     voice: VoiceSource? = null,
@@ -179,9 +181,14 @@ internal fun Composer(
     LaunchedEffect(ime, density, vh != null) {
         if (vh == null) return@LaunchedEffect
         var wasUp = false
-        snapshotFlow { ime.getBottom(density) > 0 }.collect { up ->
-            if (wasUp && !up && fieldFocused) focus.clearFocus()
+        // 有的输入法在动画、切候选栏时会短暂报 0 高度：马上失焦会把正在打的字框收掉，收起要持续一会儿才算
+        snapshotFlow { ime.getBottom(density) > 0 }.collectLatest { up ->
+            val dropped = wasUp && !up
             wasUp = up
+            if (dropped) {
+                delay(IME_HIDE_SETTLE_MS)
+                if (ime.getBottom(density) <= 0 && fieldFocused) focus.clearFocus()
+            }
         }
     }
     // 输入框外面的字一变(说完填进来、点了示例),光标放到末尾,接着说或接着打都在后面
@@ -329,3 +336,6 @@ internal fun Composer(
         }
     }
 }
+
+/** 键盘高度报 0 之后要持续这么久才当作用户真的收起了键盘。 */
+private const val IME_HIDE_SETTLE_MS = 450L
