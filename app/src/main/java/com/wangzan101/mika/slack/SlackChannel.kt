@@ -61,7 +61,7 @@ class SlackChannel(
 
         return withContext(Dispatchers.IO) {
             try {
-                val threadTs = store.lastThread(peer)
+                val threadTs = peer.replyReference ?: store.lastThread(peer)
                 when (delivery) {
                     is Delivery.Image -> {
                         if (!images.verify(peer, delivery)) {
@@ -108,8 +108,11 @@ class SlackChannel(
     private fun addressed(message: SlackMessage, account: SlackAccount): Pair<ChannelPeer, String>? = when (message.channelType) {
         "im" -> ChannelPeer(ID, message.userId, message.channelId) to message.text.trim()
         SLACK_MENTION -> ChannelGroupMentions.extractUserIdMention(message.text, account.botUserId)
-            ?.takeIf { it.isNotEmpty() || message.files.isNotEmpty() }
-            ?.let { body -> store.groups.peer(ID, message.userId, message.channelId)?.let { it to body } }
+            ?.takeUnless { ChannelGroupMentions.isBareMention(it, hasAttachments = message.files.isNotEmpty(), quotesMessage = false) }
+            ?.let { body ->
+                val reply = message.threadTs?.takeIf { it.isNotBlank() } ?: message.ts.takeIf { it.isNotBlank() }
+                store.groups.peer(ID, message.userId, message.channelId)?.copy(replyReference = reply)?.let { it to body }
+            }
         else -> null
     }
 
