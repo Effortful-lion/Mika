@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.screen.uistate.IdleScroll
@@ -35,9 +36,7 @@ import com.wangzan101.mika.core.cap.web.WEB
 internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: RunPhone, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?): RunTools {
     var webStack by a::webStack
     var dispatcher by a::dispatcher
-    var approval by a::approval
     val resources = a.resources
-    val approvalControl = a.approvalControl
     val side = a.side
     val model = m.model
     val vision = m.vision
@@ -75,8 +74,6 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     }
     // 各来源能拿到哪些能力统一查 OriginCapabilities;下面只再叠加本次运行的条件
     val allowed = OriginCapabilities.of(provenance)
-    // 对话里有通知提醒(第三方文字)时和电脑交来的任务一样:不管「自主模式」开没开,付款照样先问
-    val runApproval = approvalControl.start(alwaysAsk = allowed.alwaysAskPayments || noticeTainted).also { approval = it }
     // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
         envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
@@ -122,8 +119,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 miniapps = miniApps)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-                // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
-                confirmations = runApproval.gate(), approvals = runApproval, autonomous = runApproval.startedAutonomous,
+                // 子任务也过付款关卡,子任务里花钱的一步一律不做
+                confirmations = ConfirmationGate(),
                 promptTransform = { promptHook.transform(it) },
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
@@ -187,7 +184,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         // 同项目对话共用 p:<projectId>,其余按对话隔离
         sandbox = sandbox, workspace = { workspaceKey.wire },
         sandboxBudgetMs = sandboxBudgetMs,
-        deviceFiles = if (deviceImports != null && FeatureFlags.get(service).deviceFiles()) {
+        deviceFiles = if (deviceImports != null) {
             AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), deviceImports, folders)
         } else null,
         folderFileImporter = if (deviceImports != null && folders != null) {
@@ -195,15 +192,17 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         } else null,
         audio = audioPort,
         image = imagePort,
-        imageSaveEnabled = imageSettings.state.value.saveEnabled,
-        imageAskBeforeSave = imageSettings.state.value.askBeforeSave,
-        imageMaxPerTask = imageSettings.state.value.maxPerTask,
+        // 存相册由用户在对话里说，不另外确认；张数内部固定
+        imageSaveEnabled = true,
+        imageAskBeforeSave = false,
+        imageMaxPerTask = com.wangzan101.mika.settings.ImageSettingsState.MAX_PER_TASK,
         video = videoPort,
         videoGeneration = videoGenerationPort,
-        videoMaxPerTask = videoSettings.state.value.maxPerTask,
-        videoDurationSec = videoSettings.state.value.durationSec,
-        videoAspect = videoSettings.state.value.aspect,
-        videoResolution = videoSettings.state.value.resolution,
+        // 时长、比例、清晰度由模型每次按用户的话传;这里只是没说时的兜底
+        videoMaxPerTask = com.wangzan101.mika.settings.VideoSettingsState.MAX_PER_TASK,
+        videoDurationSec = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_DURATION_SEC,
+        videoAspect = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_ASPECT,
+        videoResolution = com.wangzan101.mika.settings.VideoSettingsState.DEFAULT_RESOLUTION,
         transcribeProvider = ::transcribePort,
         audioSaveEnabled = audioSettings.state.value.saveEnabled,
         audioAskBeforeSave = audioSettings.state.value.askBeforeSave,
@@ -268,5 +267,5 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         }
     }
     side.launch { manualControl.state.collect { loop?.state?.value?.let(::publish) } }
-    return RunTools(runApproval, promptHook, tools)
+    return RunTools(promptHook, tools)
 }

@@ -118,24 +118,11 @@ class SettingsSearchScreenTest {
 
         query = ""
         compose.waitForIdle()
-        compose.onNodeWithTag("settings-search-input").performTextInput("步数上限")
-        compose.onNodeWithTag("settings-search-${SettingsFocusKey.STEP_LIMIT}").performClick()
-        assertEquals(
-            listOf(
-                SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.UsageLimits, SettingsFocusKey.STEP_LIMIT),
-            ),
-            opened,
-        )
-
-        query = ""
-        compose.waitForIdle()
         compose.onNodeWithTag("settings-search-input").performTextInput("深色")
         compose.onNodeWithTag("settings-search-${SettingsFocusKey.APPEARANCE}").performClick()
         assertEquals(
             listOf(
                 SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.UsageLimits, SettingsFocusKey.STEP_LIMIT),
                 SettingsDestination.Page(SettingsPage.Language, SettingsFocusKey.APPEARANCE),
             ),
             opened,
