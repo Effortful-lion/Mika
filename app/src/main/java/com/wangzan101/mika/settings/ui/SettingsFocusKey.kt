@@ -19,6 +19,11 @@ object SettingsFocusKey {
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
     const val SCREEN_OFF_BATTERY = "screen_off_battery"
     const val SCREEN_OFF_ALARM = "screen_off_alarm"
+    // 权限
+    const val PERM_NOTIFICATIONS = "perm_notifications"
+    const val PERM_NOTIFICATION_ACCESS = "perm_notification_access"
+    const val PERM_PHONE = "perm_phone"
+    const val PERM_CONTACTS = "perm_contacts"
 
     // 语言与外观
     const val APPEARANCE = "appearance"
@@ -44,16 +49,16 @@ object SettingsFocusKey {
     const val SANDBOX_USAGE = "sandbox_usage"
     const val SANDBOX_RESET = "sandbox_reset"
 
-    // 连接电脑
-    const val MCP_HISTORY = "mcp_history"
-    const val REMOTE_DEVICE_ACCESS = "remote_device_access"
-
     /** 全部页内定位标识,供单测核对索引没有漏标或拼错。 */
     val ALL: Set<String> = setOf(
         LOCK_SCREEN_TASKS,
         LOCK_SCREEN_CREDENTIAL,
         SCREEN_OFF_BATTERY,
         SCREEN_OFF_ALARM,
+        PERM_NOTIFICATIONS,
+        PERM_NOTIFICATION_ACCESS,
+        PERM_PHONE,
+        PERM_CONTACTS,
         OPERATING_PACE,
         ACCESSIBILITY,
         SHIZUKU,
@@ -73,7 +78,5 @@ object SettingsFocusKey {
         SANDBOX_NETWORK,
         SANDBOX_USAGE,
         SANDBOX_RESET,
-        MCP_HISTORY,
-        REMOTE_DEVICE_ACCESS,
     )
 }

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.ui.components.MikaSwitch
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -13,6 +14,7 @@ import com.wangzan101.mika.ui.components.StateCard
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.ScrollState
@@ -103,12 +105,12 @@ fun PhoneOpsScreen(
         if (modern) {
             Spacer(Modifier.height(12.dp))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
-            WorkRows(blockedApps, onOpenAppAccess, operatingPace, onOpenPace, pocketAvailable)
+            WorkRows(blockedApps, onOpenAppAccess, folders, onOpenFolders, operatingPace, onOpenPace, pocketAvailable)
         }
         screenOff?.invoke()
         // 不常改的几项合成一张卡,不另起组标题
         val splash = if (modern) onSplashSkip else null
-        if (splash != null || folders != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
+        if (splash != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
             var first = true
             fun takeFirst(): Boolean = first.also { first = false }
             splash?.let { change ->
@@ -121,15 +123,6 @@ fun PhoneOpsScreen(
                     MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
                 }
             }
-            folders?.let { names ->
-                ListRow(
-                    MikaIcons.Folder, stringResource(R.string.device_dirs_entry), first = takeFirst(),
-                    onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
-                ) {
-                    names.joinToString(stringResource(R.string.phone_data_list_separator)).ifEmpty { null }?.let { RowValue(it) }
-                    RowChevron()
-                }
-            }
             if (modern) {
                 ListRow(
                     MikaIcons.ListChecks, stringResource(R.string.selfcheck_title), first = takeFirst(),
@@ -140,10 +133,11 @@ fun PhoneOpsScreen(
     }
 }
 
-/** 「做事时」一组:应用访问、操作节奏,下面一句说口袋模式。 */
+/** 「做事时」一组:应用访问、文件夹访问(Mika 能碰手机上的哪些 App、哪些文件夹)、操作节奏,下面一句说口袋模式。 */
 @Composable
 private fun WorkRows(
     blockedApps: Int?, onOpenAppAccess: () -> Unit,
+    folders: List<String>?, onOpenFolders: () -> Unit,
     operatingPace: OperatingPace?, onOpenPace: () -> Unit,
     pocketAvailable: Boolean,
 ) {
@@ -155,6 +149,15 @@ private fun WorkRows(
         blockedApps?.let { n ->
             ListRow(MikaIcons.Apps, stringResource(R.string.appaccess_title), first = takeFirst(), onClick = onOpenAppAccess, modifier = Modifier.testTag("phone-app-access")) {
                 if (n > 0) RowValue(stringResource(R.string.appaccess_blocked_count, n))
+                RowChevron()
+            }
+        }
+        folders?.let { names ->
+            ListRow(
+                MikaIcons.Folder, stringResource(R.string.device_dirs_entry), first = takeFirst(),
+                onClick = onOpenFolders, modifier = Modifier.testTag("phone-folders"),
+            ) {
+                RowValue(if (names.isEmpty()) stringResource(R.string.settings_not_set) else pluralStringResource(R.plurals.device_dirs_count, names.size, names.size))
                 RowChevron()
             }
         }

@@ -68,15 +68,15 @@ class ProjectDrawerUiTest {
 
     private val actions = object : TaskActions {
         override fun start(goal: String, conversationId: String) {}
-        override fun cancel() {}
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) {}
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun cancelIn(conversationId: String) {}
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
+        override fun answerIn(conversationId: String, text: String) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     private fun vm(
@@ -144,6 +144,9 @@ class ProjectDrawerUiTest {
 
         compose.onNodeWithContentDescription("菜单").performClick()
         compose.onNode(hasTestTag("project-header") and hasText("Mika 研发")).assertExists()
+        // 有了项目,「更多」里不再有新建项目,入口是「项目」标题旁的「+」
+        compose.onNodeWithTag("drawer-new-project").assertDoesNotExist()
+        compose.onNodeWithTag("drawer-projects-new").assertExists()
         compose.onNode(hasTestTag("project-new-chat") and hasAnyAncestor(hasTestTag("drawer"))).performClick()
         compose.waitForIdle()
 

@@ -1,17 +1,16 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.settings.AccessibilityState
-import com.wangzan101.mika.settings.NotificationSummary
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
-import com.wangzan101.mika.ui.components.ValueTone
 
 /** 设置页能直接做的修复动作。 */
 enum class Fix {
@@ -72,12 +71,6 @@ object StatusCopy {
     fun accessibilityUnavailable(enabled: Boolean): String =
         tr(if (enabled) R.string.task_a11y_not_running else R.string.task_no_a11y)
 
-    fun accessibilityValue(s: AccessibilityState): Pair<String, ValueTone> = when (s) {
-        AccessibilityState.On -> tr(R.string.state_on) to ValueTone.Ok
-        AccessibilityState.Off -> tr(R.string.state_off) to ValueTone.Bad
-        AccessibilityState.EnabledNotRunning -> tr(R.string.state_not_running) to ValueTone.Bad
-    }
-
     /** 不用说明、点了直接修的问题。 */
     fun directFix(p: Problem): Fix? = when (p) {
         Problem.NotificationsOff -> Fix.AllowNotifications
@@ -98,16 +91,6 @@ object StatusCopy {
     // ---- 设置 › 通知 ----
     /** 停止之后、交代还没写好时那一行小字(对话页和悬浮卡片一样)。 */
     val STOP_SUMMARIZING: String get() = tr(R.string.stop_summarizing)
-    val NOTIFICATIONS: String get() = tr(R.string.notifications_title)
-
-    fun notificationSummary(s: NotificationSummary): Pair<String, ValueTone> = when (s) {
-        NotificationSummary.Normal -> tr(R.string.notif_normal) to ValueTone.Ok
-        is NotificationSummary.Lowered -> trPlural(R.plurals.notif_lowered, s.count) to ValueTone.Warn
-        NotificationSummary.AllOff -> tr(R.string.state_turned_off) to ValueTone.Plain
-    }
-
-    val NOTIF_APP_SUBTITLE_ON: String get() = tr(R.string.notif_app_on)
-    val NOTIF_APP_SUBTITLE_OFF: String get() = tr(R.string.notif_app_off)
 
     val ATTENTION_CHANNEL: String get() = tr(R.string.channel_attention)
     val RESULT_CHANNEL: String get() = tr(R.string.channel_result)
