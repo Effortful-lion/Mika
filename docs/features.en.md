@@ -193,7 +193,7 @@ The apps and websites that already have usage knowledge are listed in the collap
 
 ## Linux sandbox
 
-- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and save results to your phone's Download/Mika folder.
+- Each conversation gets a workspace that can run Python, Node and shell commands, process files you send, and hand results to you in the conversation (long material as a document, with the key points in the reply); save one to your phone's Download/Mika folder when you want it there.
 - To share PDFs, documents, audio clips, images or other files, select Mika in the Android share sheet. The files appear in a chat draft where you can add a message before sending. You can share up to 9 files at a time, up to 200 MiB each.
 - Sidebar › Files collects attachments and exported files from all conversations. Filter by name, conversation, source and file type, then open, share or add a file to a conversation's draft. File types are determined by extension: images, PDFs, audio, video and other files. Select several files to add them to one conversation's draft at once, or share them to another app together. It opens filtered to the current conversation. The file library does not back up files; when the original is deleted or access is lost, it shows as unavailable.
 - Long-press a conversation and choose "Terminal", or open Settings › Advanced › "Runtime" tap a workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and network setting as Mika's scripts; Mika cannot see what is in the terminal, and terminal commands do not go into the conversation or run records.
@@ -232,7 +232,7 @@ Phone app control needs wireless debugging paired once in the "Set up phone cont
 
 ## Try it
 
-At the top of an empty conversation is a nebula of the apps you use; as the light moves to an app, the line under the greeting changes to an example for it. Tap the example or an icon in the nebula to put that sentence in the input, edit it and send. When you start typing, the nebula dims and pauses and the example steps aside, and nothing else shows above the input; they come back as soon as the keyboard closes. Or try something like:
+An empty conversation shows a greeting in the middle of the screen and three examples under it: first a few about Mika itself (star it on GitHub, follow the author); once you have tapped one, its place goes to a hand-picked example for an app you have installed, each from a different kind of task. Tap one to put that sentence in the input, edit it and send. When you start typing the examples step aside and only the greeting stays; they come back as soon as the keyboard closes. Or try something like:
 
 - "Summarize what my WeChat group talked about today"
 - "Open Xiaohongshu and summarize what this creator posted recently"

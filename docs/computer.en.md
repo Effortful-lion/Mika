@@ -10,28 +10,28 @@ On the phone: install the APK ([Releases](https://github.com/wangzan101/Mika/rel
 
 ## Step 1: pick an entry point (CLI + Skill or MCP)
 
-Both entry points reach the same task service on the phone. **Normally one is enough**; you can use both if you need to connect different clients.
+**Normally one is enough**; you can use both if you need to connect different clients. They differ: over MCP, the AI on your computer talks to Mika the way you do, in the same conversations and with the same abilities as you have on the phone; the CLI starts tasks and reads their state directly, which suits scripts.
 
 | Your situation | Pick | Read |
 | --- | --- | --- |
-| Your computer agent can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install and no MCP configuration | [Install the Skill](computer-install.en.md#skill-install) |
+| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT and others) | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
+| Your computer agent can't add MCP servers but can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install | [Install the Skill](computer-install.en.md#skill-install) |
 | You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.en.md#cli-install), [connection and task commands](cli.en.md) |
-| You use a client that speaks MCP | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
 
-Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
+Not sure? If you can add MCP servers, use MCP; otherwise use the Skill.
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-Both entry points work over either connection. The easiest way is to tap "Copy for your computer's AI" in Settings › Connect a computer on the phone and let the AI on the computer choose and connect; to do it yourself, follow the steps below — "Set up manually" on that page opens this guide.
+Both entry points work over either connection. The easiest way is to copy the setup instructions under "Send it a message to connect itself" in Settings › Use from other AIs › Connect a new AI on the phone, send it to the AI on the computer and let it choose and connect; to do it yourself, follow the steps below.
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
 | When | The phone is on a cable to the computer | No cable, or you're away from the phone (remote use) |
-| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "Connect through Wi-Fi" under "Nearby" in Settings › Connect a computer on the phone; off by default |
+| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "Connect through Wi-Fi" in Settings › Use from other AIs › Other ways to connect on the phone; off by default |
 | The computer needs | adb (Android platform-tools), with the phone listed as `device` in `adb devices` | To be on the same Wi-Fi as the phone, or in the same private VPN network |
 | Where it listens | On the phone itself only; not reachable over Wi-Fi | Accepts only LAN and private VPN addresses; public addresses and mobile data are refused |
 
-Each connection has its own switch and token, and both can be on at once. When the computer or a web AI is not on the same network, use "Remote connection" under "Away" on the same page (Tailscale or a self-hosted gateway); see [Computer access (MCP)](mcp.en.md#remote-access). The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
+Each connection has its own switch and token, and both can be on at once. When the computer or a web AI is not on the same network, turn on remote connection from the card at the top of the Use from other AIs page (Tailscale or a self-hosted gateway); see [Computer access (MCP)](mcp.en.md#remote-access). The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
 
 ## Step 3: follow the guide
 

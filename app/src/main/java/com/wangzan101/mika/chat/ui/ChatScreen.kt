@@ -237,7 +237,7 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的星云和示例跟它同步进退(收键盘的动画不用等)
+    // 输入框有没有焦点:空对话的示例跟它同步进退(收键盘的动画不用等)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -457,6 +457,7 @@ fun ChatScreen(
                         deskCards = desk.at(i),
                         onTaskDetail = openDeskTask,
                         taskTitle = if (ex.deskReply == null) directTitle(ui.exchanges, i, conversationTitle) else "",
+                        via = viaShown(ui.exchanges, i),
                     )
                     // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }

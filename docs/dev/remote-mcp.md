@@ -20,7 +20,7 @@ chmod 600 owner-key
 
 在本机私下查看 owner-key 文件。它是管理密钥，不是 MCP 令牌，不填进客户端配置。初始化不会覆盖旧密钥。Caddy 自动申请证书并代理 WebSocket；仅 Caddy 发布主机端口。域名和端口必须可达，保留数据与证书卷。
 
-浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 连接电脑 → 远程连接」点小字「用自己的服务器（自建网关）」，填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
+浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 让 AI 用 Mika → 其他连接方式 → 自建网关」点「用自己的服务器（自建网关）」（远程正用 Tailscale 时先退出），填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
 
 ### 服务器已有 Nginx
 
@@ -43,7 +43,7 @@ chmod 600 owner-key
 手机现有 `McpSettings` 访问令牌同时用于局域网、远程 CLI 和 MCP。网关不生成、校验、摘要保存或同步该令牌，只透明转发 `Authorization`，每个请求由手机 `RemoteAccess` 校验。局域网开关关闭时，已显式开启的远程连接仍可使用此令牌。USB 临时令牌继续仅用于回环入口，不能通过远程访问。
 
 - MCP：在手机「远程连接」页点「复制 MCP 地址」或「复制 MCP 配置」，交给支持自定义 Authorization 请求头的客户端，地址为 `https://你的域名/mcp`。
-- CLI：在「连接电脑 › 更多 › 访问令牌」复制访问令牌到电脑私密文件，运行下面的连接命令（远程连接就绪时，「复制给电脑上的 AI」的指引里也带着网关地址）。命令不携带令牌原文。
+- CLI：在「让 AI 用 Mika › 其他连接方式 › 命令行和 Skill」复制访问令牌（每次复制是一个新令牌）到电脑私密文件，运行下面的连接命令（远程连接就绪时，「接一个新的 AI › 发一段话」的连接说明里也带着网关地址）。命令不携带令牌原文。
 
 ```sh
 chmod 600 /path/to/token
@@ -52,11 +52,11 @@ mika --url https://mika.example.com --token-file /path/to/token doctor
 mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。两种协议都访问手机同一份任务服务，任务创建、查询、等待、回答、插话和取消行为与局域网一致。
+每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。经网关的 HTTP 接口和局域网访问同一份任务服务，行为一致；MCP 经网关和局域网一样只有 `mika_send`、`mika_read`、`mika_file` 三件工具，话交给对话的前台。
 
 ### 经网关唤醒和解锁
 
-远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。经网关、经 Tailscale 来的请求和局域网、USB 一样看得到屏幕能力（`mika_device_state`、`mika_wake_device`、`mika_unlock_device` 与 `/api/v1/device`），能不能真的亮屏和解锁只看手机 设置 › 手机操作 的「亮屏和解锁」（默认开，Mika 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），锁屏凭据存在同一行。远程页不再按连法另设唤醒解锁开关；关掉「亮屏和解锁」时调用返回 `disabled`。
+远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。经网关、经 Tailscale 来的请求和局域网、USB 一样能亮屏和解锁（MCP 上跟 Mika 说「把手机解锁」，HTTP 是 `/api/v1/device`），能不能真的亮屏和解锁只看手机 设置 › 手机操作 的「亮屏和解锁」（默认开，Mika 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），锁屏凭据存在同一行。远程页不再按连法另设唤醒解锁开关；关掉「亮屏和解锁」时调用返回 `disabled`。
 
 在手机更换访问令牌后，局域网和远程的旧令牌立即失效，无须同步网关；客户端须更新配置。任务归属按令牌位（`RemoteOwnership.NETWORK`）而不是令牌值，换令牌后新令牌照样能查询、下载和导出原来的任务；USB 每次开机换令牌也是同样处理（`RemoteOwnership.USB`）。解除配对仅撤销设备通道，不更换访问令牌；重新配对后持有该令牌的客户端仍能访问。若需使这些客户端失效，应在手机更换令牌。
 
@@ -97,7 +97,7 @@ cd ../..
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PdevInstall
 ```
 
-跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ComputerAccessScreenTest`；开发包通过 `devInstall` 与正式版隔离。
+跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ConnectAiScreenTest`；开发包通过 `devInstall` 与正式版隔离。
 
 `/healthz` 仅证明网关进程可用，不代表手机在线。代理须保留 Host、WebSocket 和协议头，用调用方地址覆盖 X-Forwarded-For，超时大于 65 秒，禁用请求自动重试。默认不记录正文或凭据，反向代理也须如此。备份包含设备身份，恢复旧备份可能恢复被撤销设备；管理密钥轮换需替换私密文件后重启，不改变手机令牌。
 
