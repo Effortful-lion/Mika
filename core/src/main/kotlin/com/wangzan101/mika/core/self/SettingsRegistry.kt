@@ -142,6 +142,7 @@ sealed interface SettingWriteOutcome {
         val summary: String,
         val currentDisplay: String,
         val proposedDisplay: String,
+        val confirm: () -> SettingWriteOutcome,
     ) : SettingWriteOutcome
 
     data class Invalid(val id: String, val name: String, val reason: String) : SettingWriteOutcome
@@ -216,7 +217,12 @@ class SettingsRegistry(
     override fun get(id: String): SettingSnapshot? =
         findEntry(id)?.let(::snapshotOf)
 
-    override fun apply(id: String, value: String, confirmed: Boolean, source: String): SettingWriteOutcome {
+    override fun apply(id: String, value: String, confirmed: Boolean, source: String): SettingWriteOutcome =
+        applyChecked(id, value, confirmed, source, expected = null)
+
+    private fun applyChecked(
+        id: String, value: String, confirmed: Boolean, source: String, expected: String?,
+    ): SettingWriteOutcome {
         val normalizedId = id.trim().lowercase(Locale.ROOT)
         val entry = findEntry(id)
         val canonicalId = entry?.definition?.id?.trim()?.lowercase(Locale.ROOT) ?: normalizedId
@@ -262,6 +268,12 @@ class SettingsRegistry(
         }
 
         val normalized = validation.normalized
+        // 等待确认期间名称可能已指向另一条记录。复核后只把这次校验过的值交给写入方。
+        if (expected != null && expected != normalized) {
+            val reason = "The target changed while awaiting confirmation. Review the change again."
+            logAudit(def, def.sensitivity, oldDisplay, "[blocked]", SettingsAuditOutcome.BlockedGuardrail, def.effect, reason, source)
+            return SettingWriteOutcome.Blocked(def.id, def.name, reason)
+        }
         val effSensitivity = entry.effectiveSensitivity?.invoke(oldDisplay, normalized) ?: def.sensitivity
         // 外部来源不能代填密钥。破坏性操作走下方的机主确认流程。
         if (source !in OWNER_WRITE_SOURCES && isSecretBearing(def, effSensitivity)) {
@@ -292,6 +304,7 @@ class SettingsRegistry(
                 summary = scrubSecretValue(summary, value, isSecret),
                 currentDisplay = oldDisplay,
                 proposedDisplay = proposedDisplay,
+                confirm = { applyChecked(def.id, value, true, source, expected = normalized) },
             )
         }
 
@@ -316,7 +329,15 @@ class SettingsRegistry(
         val verified = if (result.skipReadBack || def.type == SettingType.Action || isSecret) {
             result.newDisplay
         } else {
-            runCatching { safeRead(entry) }.getOrNull()?.takeIf { it.isNotBlank() } ?: result.newDisplay
+            // 写入后无法回读时不能用请求值冒充实际值，更不能向调用方报告成功。
+            val actual = readDisplay(entry)
+            if (actual == null || (def.type == SettingType.Boolean && actual in setOf("true", "false") && actual != normalized)) {
+                val reason = "The write was attempted but its result could not be verified. Check the setting before retrying."
+                logAudit(def, effSensitivity, oldDisplay, "[unverified]", SettingsAuditOutcome.BlockedGuardrail,
+                    def.effect, reason, source)
+                return SettingWriteOutcome.Blocked(def.id, def.name, reason)
+            }
+            actual
         }
         val finalNewDisplay = if (isSecret) {
             sanitizeSecretResultDisplay(oldDisplay, result.newDisplay, value)
@@ -391,8 +412,10 @@ class SettingsRegistry(
         note = entry.noteProvider?.invoke(),
     )
 
-    private fun safeRead(entry: SettingEntry): String {
-        val raw = runCatching { entry.read() }.getOrElse { "(unavailable)" }
+    private fun safeRead(entry: SettingEntry): String = readDisplay(entry) ?: "(unavailable)"
+
+    private fun readDisplay(entry: SettingEntry): String? {
+        val raw = runCatching { entry.read() }.getOrNull() ?: return null
         return if (isSecretBearing(entry.definition, entry.definition.sensitivity)) {
             Redactor.text(sanitizeSecretReadValue(raw))
         } else {
